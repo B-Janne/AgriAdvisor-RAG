@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AgriAdvisor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --soil: #3E2C23;
+    --forest: #1F3A2E;
+    --forest-light: #2B4E3D;
+    --wheat: #F2ECDD;
+    --card: #FFFDF8;
+    --sage: #8FA888;
+    --ochre: #C89B3C;
+    --ochre-dark: #A87E2C;
+    --line: #DCD3BC;
+    font-size: 16px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100vh;
+    margin: 0;
+    background: var(--wheat);
+    color: var(--soil);
+    font-family: 'IBM Plex Sans', sans-serif;
+    overflow: hidden;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: var(--forest);
+    color: var(--wheat);
+    padding: 28px 24px 22px;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  header .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+  header h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 1.9rem;
+    margin: 0 0 4px;
+    letter-spacing: 0.2px;
+  }
+  header p {
+    margin: 0;
+    font-size: 0.92rem;
+    color: #CFE0D2;
+    max-width: 46ch;
+  }
+  header svg.stalks {
+    position: absolute;
+    right: -10px;
+    top: -10px;
+    height: 140%;
+    opacity: 0.16;
+  }
+  main {
+    flex: 1;
+    width: 100%;
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .chat-inner {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px 20px 140px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .empty-state {
+    margin-top: 40px;
+    text-align: center;
+    color: #7A6A57;
+  }
+  .empty-state p { font-size: 0.95rem; line-height: 1.5; max-width: 40ch; margin: 8px auto 0; }
+  .msg { display: flex; }
+  .msg.user { justify-content: flex-end; }
+  .msg-content {
+    display: flex;
+    flex-direction: column;
+    max-width: 82%;
+  }
+  .bubble {
+    padding: 13px 16px;
+    border-radius: 4px;
+    line-height: 1.55;
+    font-size: 0.96rem;
+    white-space: pre-wrap;
+  }
+  .msg.user .bubble {
+    background: var(--ochre);
+    color: #2A1F0E;
+    border-radius: 12px 12px 2px 12px;
+  }
+  .msg.assistant .bubble {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 2px 12px 12px 12px;
+  }
+  .msg.assistant .bubble.loading { color: #8A7B65; font-style: italic; }
+  .meta-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-top: 6px;
+    font-size: 0.76rem;
+    color: #8A7B65;
+  }
+  details.sources {
+    margin-top: 10px;
+    border-top: 1px solid var(--line);
+    padding-top: 8px;
+  }
+  details.sources summary {
+    cursor: pointer;
+    font-size: 0.82rem;
+    color: var(--forest-light);
+    font-weight: 500;
+  }
+  .source-item {
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: var(--wheat);
+    border-radius: 6px;
+    font-size: 0.82rem;
+  }
+  .source-item .q { font-weight: 600; color: var(--soil); }
+  .source-item .a { color: #5B4A38; margin-top: 2px; }
+  .source-item .score { color: var(--sage); font-size: 0.72rem; margin-top: 4px; }
+
+  form#composer {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: linear-gradient(to top, var(--wheat) 60%, rgba(242,236,221,0));
+    padding: 22px 20px 20px;
+  }
+  .composer-inner {
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 8px 8px 8px 16px;
+  }
+  select {
+    border: none;
+    background: transparent;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 0.78rem;
+    color: #7A6A57;
+    padding: 6px 2px;
+  }
+  textarea {
+    flex: 1;
+    border: none;
+    resize: none;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 0.95rem;
+    padding: 8px 0;
+    background: transparent;
+    color: var(--soil);
+    max-height: 120px;
+  }
+  textarea:focus, select:focus { outline: none; }
+  button#send {
+    background: var(--forest);
+    color: var(--wheat);
+    border: none;
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-weight: 500;
+    font-size: 0.9rem;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  button#send:disabled { opacity: 0.5; cursor: not-allowed; }
+  button#send:hover:not(:disabled) { background: var(--forest-light); }
+
+  .offline-banner {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 10px 20px 0;
+    font-size: 0.8rem;
+    color: var(--ochre-dark);
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <svg class="stalks" viewBox="0 0 200 400" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#F2ECDD" stroke-width="2" fill="none">
+      <path d="M60 400 C55 300 65 220 60 140" />
+      <path d="M60 140 C40 150 25 130 20 100" />
+      <path d="M60 140 C80 150 95 130 100 100" />
+      <path d="M60 200 C40 210 25 190 20 160" />
+      <path d="M60 200 C80 210 95 190 100 160" />
+      <path d="M60 260 C40 270 25 250 20 220" />
+      <path d="M60 260 C80 270 95 250 100 220" />
+      <path d="M140 400 C135 280 148 200 140 100" />
+      <path d="M140 100 C120 110 105 90 100 60" />
+      <path d="M140 100 C160 110 175 90 180 60" />
+      <path d="M140 170 C120 180 105 160 100 130" />
+      <path d="M140 170 C160 180 175 160 180 130" />
+    </g>
+  </svg>
+  <div class="wrap">
+    <h1>AgriAdvisor</h1>
+    <p>Ask a question about crops, pests, soil, or growing conditions. Answers are grounded in a retrieved agricultural knowledge base.</p>
+  </div>
+</header>
+
+<div class="offline-banner" id="offlineBanner">Running in retrieval-only mode — no Gemini API key detected on the server.</div>
+
+<main id="chatScroll">
+  <div class="chat-inner" id="chat">
+    <div class="empty-state" id="emptyState">
+      <p>Try something like "How do I control aphids on tomato plants?" or "What's the best time to plant wheat?"</p>
+    </div>
+  </div>
+</main>
+
+<form id="composer">
+  <div class="composer-inner">
+    <select id="method">
+      <option value="hybrid" selected>Hybrid</option>
+      <option value="vector">Vector</option>
+      <option value="keyword">Keyword</option>
+    </select>
+    <textarea id="question" rows="1" placeholder="Ask about a crop, pest, or growing condition..."></textarea>
+    <button id="send" type="submit">Ask</button>
+  </div>
+</form>
+
+<script>
+  const API_BASE = window.location.origin; // same-origin since FastAPI serves this file
+  const chat = document.getElementById('chat');
+  const chatScroll = document.getElementById('chatScroll');
+  const emptyState = document.getElementById('emptyState');
+  const form = document.getElementById('composer');
+  const textarea = document.getElementById('question');
+  const methodSelect = document.getElementById('method');
+  const sendBtn = document.getElementById('send');
+  const offlineBanner = document.getElementById('offlineBanner');
+
+  // Auto-grow textarea
+  textarea.addEventListener('input', () => {
+    textarea.style.height = 'auto';
+    textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+  });
+
+  textarea.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      form.requestSubmit();
+    }
+  });
+
+  async function checkHealth() {
+    try {
+      const res = await fetch(`${API_BASE}/api/health`);
+      const data = await res.json();
+      if (data.mode === 'offline') {
+        offlineBanner.style.display = 'block';
+      }
+    } catch (e) {
+      // silent — health check is a nicety, not critical
+    }
+  }
+  checkHealth();
+
+  function addUserMessage(text) {
+    emptyState.remove();
+    const row = document.createElement('div');
+    row.className = 'msg user';
+    row.innerHTML = `<div class="msg-content"><div class="bubble"></div></div>`;
+    row.querySelector('.bubble').textContent = text;
+    chat.appendChild(row);
+    chatScroll.scrollTop = chatScroll.scrollHeight;
+    return row;
+  }
+
+  function addLoadingMessage() {
+    const row = document.createElement('div');
+    row.className = 'msg assistant';
+    row.innerHTML = `<div class="msg-content"><div class="bubble loading">Searching the knowledge base…</div></div>`;
+    chat.appendChild(row);
+    chatScroll.scrollTop = chatScroll.scrollHeight;
+    return row;
+  }
+
+  function renderAssistantMessage(row, data) {
+    const bubble = row.querySelector('.bubble');
+    bubble.classList.remove('loading');
+    bubble.textContent = data.answer;
+
+    const meta = document.createElement('div');
+    meta.className = 'meta-row';
+    meta.textContent = `${data.metadata.method} · ${data.metadata.model} · ${data.metadata.response_time.toFixed(2)}s`;
+    bubble.after(meta);
+
+    if (data.sources && data.sources.length > 0) {
+      const details = document.createElement('details');
+      details.className = 'sources';
+      const summary = document.createElement('summary');
+      summary.textContent = `${data.sources.length} source${data.sources.length > 1 ? 's' : ''} retrieved`;
+      details.appendChild(summary);
+      data.sources.forEach(s => {
+        const item = document.createElement('div');
+        item.className = 'source-item';
+        item.innerHTML = `
+          <div class="q"></div>
+          <div class="a"></div>
+          <div class="score"></div>
+        `;
+        item.querySelector('.q').textContent = s.question;
+        item.querySelector('.a').textContent = s.answer;
+        item.querySelector('.score').textContent = `relevance ${s.score.toFixed(3)}`;
+        details.appendChild(item);
+      });
+      meta.after(details);
+    }
+    chatScroll.scrollTop = chatScroll.scrollHeight;
+  }
+
+  function renderError(row, message) {
+    const bubble = row.querySelector('.bubble');
+    bubble.classList.remove('loading');
+    bubble.textContent = `Something went wrong: ${message}`;
+    bubble.style.color = '#8B3A2A';
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const question = textarea.value.trim();
+    if (!question) return;
+
+    addUserMessage(question);
+    textarea.value = '';
+    textarea.style.height = 'auto';
+    sendBtn.disabled = true;
+
+    const loadingRow = addLoadingMessage();
+
+    try {
+      const res = await fetch(`${API_BASE}/api/ask`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question, method: methodSelect.value }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ detail: res.statusText }));
+        throw new Error(err.detail || 'Request failed');
+      }
+      const data = await res.json();
+      renderAssistantMessage(loadingRow, data);
+    } catch (err) {
+      renderError(loadingRow, err.message);
+    } finally {
+      sendBtn.disabled = false;
+      textarea.focus();
+    }
+  });
+</script>
+
+</body>
+</html>
